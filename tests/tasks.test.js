@@ -62,7 +62,7 @@ describe("tasks", () => {
     const user = await User.create({
       email: "one@example.com",
       name: "One",
-      password: "secret",
+      password: "secret12",
     });
     const created = await request(app).post("/tasks").send({
       title: "One task",
@@ -80,7 +80,7 @@ describe("tasks", () => {
     const user = await User.create({
       email: "create@example.com",
       name: "Create",
-      password: "secret",
+      password: "secret12",
     });
 
     const response = await request(app).post("/tasks").send({
