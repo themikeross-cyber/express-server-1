@@ -51,8 +51,25 @@ afterAll(async () => {
 });
 
 describe("tasks", () => {
+  let token;
+
+  beforeEach(async () => {
+    await request(app).post("/signup").send({
+      email: "tasks@example.com",
+      password: "password12",
+      name: "Tasks User",
+    });
+    const login = await request(app).post("/login").send({
+      email: "tasks@example.com",
+      password: "password12",
+    });
+    token = login.body.token;
+  });
+
   test("GET /tasks returns an array", async () => {
-    const response = await request(app).get("/tasks");
+    const response = await request(app)
+      .get("/tasks")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
     expect(Array.isArray(response.body)).toBe(true);
@@ -64,12 +81,17 @@ describe("tasks", () => {
       name: "One",
       password: "secret12",
     });
-    const created = await request(app).post("/tasks").send({
-      title: "One task",
-      userId: user._id.toString(),
-    });
+    const created = await request(app)
+      .post("/tasks")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        title: "One task",
+        userId: user._id.toString(),
+      });
 
-    const response = await request(app).get(`/tasks/${created.body._id}`);
+    const response = await request(app)
+      .get(`/tasks/${created.body._id}`)
+      .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
     expect(response.body.title).toBe("One task");
@@ -83,10 +105,13 @@ describe("tasks", () => {
       password: "secret12",
     });
 
-    const response = await request(app).post("/tasks").send({
-      title: "Buy milk",
-      userId: user._id.toString(),
-    });
+    const response = await request(app)
+      .post("/tasks")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        title: "Buy milk",
+        userId: user._id.toString(),
+      });
 
     expect(response.status).toBe(201);
     expect(response.body.title).toBe("Buy milk");
@@ -94,7 +119,10 @@ describe("tasks", () => {
   });
 
   test("POST /tasks with a missing title returns 400", async () => {
-    const response = await request(app).post("/tasks").send({});
+    const response = await request(app)
+      .post("/tasks")
+      .set("Authorization", `Bearer ${token}`)
+      .send({});
 
     expect(response.status).toBe(400);
   });

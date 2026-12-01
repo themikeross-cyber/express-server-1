@@ -98,6 +98,9 @@ tasksRouter.put("/:id", requireAuth, async (req, res) => {
     if (!existing) {
       return res.status(404).json({ error: "Not found" });
     }
+    if (String(existing.userId) !== String(req.user.sub)) {
+      return res.status(403).json({ error: "Not allowed" });
+    }
 
     const title = req.body.title;
     if (title === undefined || title === null) {
@@ -135,6 +138,9 @@ tasksRouter.delete("/:id", requireAuth, async (req, res) => {
     const existing = await Task.findById(req.params.id);
     if (!existing) {
       return res.status(404).json({ error: "Not found" });
+    }
+    if (String(existing.userId) !== String(req.user.sub)) {
+      return res.status(403).json({ error: "Not allowed" });
     }
 
     await Task.findByIdAndDelete(req.params.id);
