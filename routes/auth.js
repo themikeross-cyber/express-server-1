@@ -1,13 +1,30 @@
+import bcrypt from "bcryptjs";
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
+import jwt from "jsonwebtoken";
 import { User } from "../models/User.js";
 
 const authRouter = Router();
+
+const invalidUserPasswordHash = bcrypt.hashSync("timing-safe-placeholder", 12);
+
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).json({
+      error: "Too many attempts. Try again in a minute.",
+    });
+  },
+});
 
 function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-authRouter.post("/signup", async (req, res) => {
+authRouter.post("/signup", authLimiter, async (req, res) => {
   try {
     const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : req.body.email;
     const password = req.body.password;
@@ -43,6 +60,42 @@ authRouter.post("/signup", async (req, res) => {
       id: user._id,
       email: user.email,
       name: user.name,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+});
+
+authRouter.post("/login", authLimiter, async (req, res) => {
+  try {
+    const email =
+      typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : req.body.email;
+    const password = typeof req.body.password === "string" ? req.body.password : "";
+
+    const user = await User.findOne({ email });
+    const passwordMatches = await bcrypt.compare(
+      password,
+      user ? user.password : invalidUserPasswordHash
+    );
+    if (!user || !passwordMatches) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const token = jwt.sign(
+      { sub: user._id, email: user.email, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    return res.status(200).json({
+      token,
+      user: {
+        id: user._id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
     });
   } catch (err) {
     console.error(err);

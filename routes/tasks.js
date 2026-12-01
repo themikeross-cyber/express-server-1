@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAuth } from "../middleware/auth.js";
 import { Task } from "../models/Task.js";
 
 const tasksRouter = Router();
@@ -14,8 +15,8 @@ function handleDbError(err, res) {
   return res.status(500).json({ error: "Something went wrong" });
 }
 
-tasksRouter.get("/", async (req, res) => {
-  const filter = {};
+tasksRouter.get("/", requireAuth, async (req, res) => {
+  const filter = { userId: req.user.sub };
   if (req.query.done !== undefined) {
     filter.done = req.query.done === "true";
   }
@@ -47,11 +48,15 @@ tasksRouter.get("/", async (req, res) => {
   }
 });
 
-tasksRouter.get("/:id", async (req, res) => {
+tasksRouter.get("/:id", requireAuth, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id).populate("userId");
     if (!task) {
       return res.status(404).json({ error: "Not found" });
+    }
+    const ownerId = task.userId && task.userId._id ? task.userId._id : task.userId;
+    if (String(ownerId) !== String(req.user.sub)) {
+      return res.status(403).json({ error: "Forbidden" });
     }
     return res.status(200).json(task);
   } catch (err) {
@@ -59,7 +64,7 @@ tasksRouter.get("/:id", async (req, res) => {
   }
 });
 
-tasksRouter.post("/", async (req, res) => {
+tasksRouter.post("/", requireAuth, async (req, res) => {
   const title = req.body.title;
   if (title === undefined || title === null) {
     return res.status(400).json({ error: "Title is required" });
@@ -79,7 +84,7 @@ tasksRouter.post("/", async (req, res) => {
   try {
     const task = await Task.create({
       title: trimmedTitle,
-      userId: req.body.userId,
+      userId: req.user.sub,
     });
     res.status(201).json(task);
   } catch (err) {
@@ -87,7 +92,7 @@ tasksRouter.post("/", async (req, res) => {
   }
 });
 
-tasksRouter.put("/:id", async (req, res) => {
+tasksRouter.put("/:id", requireAuth, async (req, res) => {
   try {
     const existing = await Task.findById(req.params.id);
     if (!existing) {
@@ -125,7 +130,7 @@ tasksRouter.put("/:id", async (req, res) => {
   }
 });
 
-tasksRouter.delete("/:id", async (req, res) => {
+tasksRouter.delete("/:id", requireAuth, async (req, res) => {
   try {
     const existing = await Task.findById(req.params.id);
     if (!existing) {
