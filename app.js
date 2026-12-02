@@ -1,3 +1,4 @@
+import cors from "cors";
 import express from "express";
 import morgan from "morgan";
 import { requestTimer } from "./middleware/logger.js";
@@ -11,6 +12,18 @@ const app = express();
 
 app.use(morgan("dev"));
 app.use(requestTimer);
+app.use(
+  cors({
+    origin(requestOrigin, callback) {
+      const allowedOrigin = process.env.CLIENT_URL || "http://localhost:8081";
+      if (!requestOrigin || requestOrigin === allowedOrigin) {
+        callback(null, allowedOrigin);
+      } else {
+        callback(null, false);
+      }
+    },
+  })
+);
 app.use(express.json());
 app.use("/api", helloRouter);
 app.use("/tasks", tasksRouter);
