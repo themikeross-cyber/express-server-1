@@ -81,10 +81,20 @@ tasksRouter.post("/", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "Title must be at most 200 characters" });
   }
 
+  let dueDate;
+  if (req.body.dueDate !== undefined && req.body.dueDate !== null && req.body.dueDate !== '') {
+    const parsed = new Date(req.body.dueDate);
+    if (Number.isNaN(parsed.getTime())) {
+      return res.status(400).json({ error: 'dueDate must be a valid date' });
+    }
+    dueDate = parsed;
+  }
+
   try {
     const task = await Task.create({
       title: trimmedTitle,
       userId: req.user.sub,
+      ...(dueDate ? { dueDate } : {}),
     });
     res.status(201).json(task);
   } catch (err) {
