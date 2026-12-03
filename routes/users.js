@@ -2,6 +2,7 @@ import { Router } from "express";
 import { User } from "../models/User.js";
 
 const usersRouter = Router();
+const safeUserFields = "email name role emailVerified";
 
 function handleDbError(err, res) {
   if (err.name === "ValidationError") {
@@ -16,7 +17,7 @@ function handleDbError(err, res) {
 
 usersRouter.get("/", async (req, res) => {
   try {
-    const users = await User.find();
+    const users = await User.find().select(safeUserFields);
     res.json(users);
   } catch (err) {
     handleDbError(err, res);
@@ -25,7 +26,7 @@ usersRouter.get("/", async (req, res) => {
 
 usersRouter.get("/:id", async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
+    const user = await User.findById(req.params.id).select(safeUserFields);
     if (!user) {
       return res.status(404).json({ error: "Not found" });
     }
@@ -37,11 +38,12 @@ usersRouter.get("/:id", async (req, res) => {
 
 usersRouter.post("/", async (req, res) => {
   try {
-    const user = await User.create({
+    const created = await User.create({
       email: req.body.email,
       name: req.body.name,
       password: req.body.password,
     });
+    const user = await User.findById(created._id).select(safeUserFields);
     res.status(201).json(user);
   } catch (err) {
     handleDbError(err, res);
@@ -63,7 +65,7 @@ usersRouter.put("/:id", async (req, res) => {
         password: req.body.password,
       },
       { new: true, runValidators: true }
-    );
+    ).select(safeUserFields);
     return res.status(200).json(user);
   } catch (err) {
     handleDbError(err, res);

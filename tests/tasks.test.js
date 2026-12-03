@@ -72,7 +72,10 @@ describe("tasks", () => {
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
-    expect(Array.isArray(response.body)).toBe(true);
+    expect(Array.isArray(response.body.tasks)).toBe(true);
+    expect(response.body.page).toBe(1);
+    expect(response.body.limit).toBe(20);
+    expect(typeof response.body.total).toBe("number");
   });
 
   test("GET /tasks/:id returns one task", async () => {

@@ -1,3 +1,4 @@
+import path from "path";
 import cors from "cors";
 import express from "express";
 import morgan from "morgan";
@@ -8,6 +9,7 @@ import { weatherRouter } from "./routes/weather.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { usersRouter } from "./routes/users.js";
 import { authRouter } from "./routes/auth.js";
+import { taskImageRouter } from "./routes/taskImage.js";
 
 const app = express();
 
@@ -26,8 +28,10 @@ app.use(
   })
 );
 app.use(express.json());
+app.use("/uploads", express.static(path.resolve("uploads")));
 app.use("/api", helloRouter);
 app.use("/api", weatherRouter);
+app.use("/api", taskImageRouter);
 app.use("/tasks", tasksRouter);
 app.use("/users", usersRouter);
 app.use(authRouter);

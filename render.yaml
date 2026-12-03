@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: express-server-1
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: OWM_KEY
+        sync: false
+      - key: CLIENT_URL
+        sync: false
