@@ -122,6 +122,29 @@ describe("tasks", () => {
     expect(response.body._id).toBeDefined();
   });
 
+  test("PUT /tasks/:id updates a valid dueDate and rejects an invalid one", async () => {
+    const created = await request(app)
+      .post("/tasks")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ title: "Due date task" });
+
+    const updated = await request(app)
+      .put(`/tasks/${created.body._id}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ dueDate: "2026-12-04" });
+
+    expect(updated.status).toBe(200);
+    expect(new Date(updated.body.dueDate).toISOString()).toBe(new Date("2026-12-04").toISOString());
+
+    const invalid = await request(app)
+      .put(`/tasks/${created.body._id}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ dueDate: "not-a-date" });
+
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error).toBe("dueDate must be a valid date");
+  });
+
   test("POST /tasks with a missing title returns 400", async () => {
     const response = await request(app)
       .post("/tasks")

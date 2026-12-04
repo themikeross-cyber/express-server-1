@@ -171,6 +171,13 @@ tasksRouter.put("/:id", requireAuth, async (req, res) => {
       }
       update.done = req.body.done;
     }
+    if (req.body.dueDate !== undefined && req.body.dueDate !== null && req.body.dueDate !== "") {
+      const parsed = new Date(req.body.dueDate);
+      if (Number.isNaN(parsed.getTime())) {
+        return res.status(400).json({ error: "dueDate must be a valid date" });
+      }
+      update.dueDate = parsed;
+    }
 
     const task = await Task.findOneAndUpdate({ _id: req.params.id, userId }, update, {
       new: true,
