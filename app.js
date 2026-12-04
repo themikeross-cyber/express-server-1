@@ -7,7 +7,6 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { helloRouter } from "./routes/hello.js";
 import { weatherRouter } from "./routes/weather.js";
 import { tasksRouter } from "./routes/tasks.js";
-import { usersRouter } from "./routes/users.js";
 import { authRouter } from "./routes/auth.js";
 import { meRouter } from "./routes/me.js";
 import { taskImageRouter } from "./routes/taskImage.js";
@@ -35,7 +34,6 @@ app.use("/api", meRouter);
 app.use("/api", weatherRouter);
 app.use("/api", taskImageRouter);
 app.use("/tasks", tasksRouter);
-app.use("/users", usersRouter);
 app.use(authRouter);
 
 app.get("/", (req, res) => {
