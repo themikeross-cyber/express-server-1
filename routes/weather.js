@@ -2,14 +2,36 @@ import { Router } from "express";
 
 const weatherRouter = Router();
 
+function readCoordinate(value, min, max) {
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < min || number > max) {
+    return null;
+  }
+  return number;
+}
+
 weatherRouter.get("/weather", async (req, res) => {
   const city = typeof req.query.city === "string" ? req.query.city.trim() : "";
-  if (!city) {
-    return res.status(400).json({ error: "City is required" });
+  const latitude = readCoordinate(req.query.lat, -90, 90);
+  const longitude = readCoordinate(req.query.lon, -180, 180);
+  const hasCoordinates = latitude !== null || longitude !== null;
+  if (hasCoordinates && (latitude === null || longitude === null)) {
+    return res.status(400).json({ error: "Latitude and longitude are both required" });
+  }
+  if (!hasCoordinates && !city) {
+    return res.status(400).json({ error: "City or coordinates are required" });
   }
 
   const url = new URL("https://api.openweathermap.org/data/2.5/weather");
-  url.searchParams.set("q", city);
+  if (hasCoordinates) {
+    url.searchParams.set("lat", String(latitude));
+    url.searchParams.set("lon", String(longitude));
+  } else {
+    url.searchParams.set("q", city);
+  }
   url.searchParams.set("appid", process.env.OWM_KEY);
   url.searchParams.set("units", "metric");
 
