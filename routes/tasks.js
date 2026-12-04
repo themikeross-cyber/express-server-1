@@ -142,42 +142,42 @@ tasksRouter.post("/", requireAuth, async (req, res) => {
 
 tasksRouter.put("/:id", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
+  const update = {};
+  if (req.body.title !== undefined) {
+    const title = req.body.title;
+    if (title === null) {
+      return res.status(400).json({ error: "Title is required" });
+    }
+    if (typeof title !== "string") {
+      return res.status(400).json({ error: "Title must be a string" });
+    }
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 1) {
+      return res.status(400).json({ error: "Title cannot be empty" });
+    }
+    if (trimmedTitle.length > 200) {
+      return res.status(400).json({ error: "Title must be at most 200 characters" });
+    }
+    update.title = trimmedTitle;
+  }
+  if (req.body.done !== undefined) {
+    if (typeof req.body.done !== "boolean") {
+      return res.status(400).json({ error: "done must be true or false" });
+    }
+    update.done = req.body.done;
+  }
+  if (req.body.dueDate !== undefined && req.body.dueDate !== null && req.body.dueDate !== "") {
+    const parsed = new Date(req.body.dueDate);
+    if (Number.isNaN(parsed.getTime())) {
+      return res.status(400).json({ error: "dueDate must be a valid date" });
+    }
+    update.dueDate = parsed;
+  }
+
   try {
     const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
       return res.status(404).json({ error: "Not found" });
-    }
-
-    const update = {};
-    if (req.body.title !== undefined) {
-      const title = req.body.title;
-      if (title === null) {
-        return res.status(400).json({ error: "Title is required" });
-      }
-      if (typeof title !== "string") {
-        return res.status(400).json({ error: "Title must be a string" });
-      }
-      const trimmedTitle = title.trim();
-      if (trimmedTitle.length < 1) {
-        return res.status(400).json({ error: "Title cannot be empty" });
-      }
-      if (trimmedTitle.length > 200) {
-        return res.status(400).json({ error: "Title must be at most 200 characters" });
-      }
-      update.title = trimmedTitle;
-    }
-    if (req.body.done !== undefined) {
-      if (typeof req.body.done !== "boolean") {
-        return res.status(400).json({ error: "done must be true or false" });
-      }
-      update.done = req.body.done;
-    }
-    if (req.body.dueDate !== undefined && req.body.dueDate !== null && req.body.dueDate !== "") {
-      const parsed = new Date(req.body.dueDate);
-      if (Number.isNaN(parsed.getTime())) {
-        return res.status(400).json({ error: "dueDate must be a valid date" });
-      }
-      update.dueDate = parsed;
     }
 
     const task = await Task.findOneAndUpdate({ _id: req.params.id, userId }, update, {

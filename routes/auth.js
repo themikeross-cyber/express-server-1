@@ -163,8 +163,11 @@ authRouter.post("/login", authLimiter, async (req, res) => {
       typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : req.body.email;
     const password = typeof req.body.password === "string" ? req.body.password : "";
 
-    if (typeof req.body.email !== "string") {
+    if (typeof email !== "string" || email === "" || typeof password !== "string" || password === "") {
       return res.status(400).json({ error: "Email and password are required" });
+    }
+    if (!isEmail(email)) {
+      return res.status(400).json({ error: "Email must be a valid email address" });
     }
 
     const user = await User.findOne({ email });
@@ -247,6 +250,9 @@ authRouter.post("/forgot-password", authLimiter, async (req, res) => {
 
     if (!email) {
       return res.status(400).json({ error: "Email is required" });
+    }
+    if (!isEmail(email)) {
+      return res.status(400).json({ error: "Email must be a valid email address" });
     }
 
     const user = await User.findOne({ email });
