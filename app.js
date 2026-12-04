@@ -35,6 +35,11 @@ app.use("/api", taskImageRouter);
 app.use("/tasks", tasksRouter);
 app.use("/users", usersRouter);
 app.use(authRouter);
+
+app.get("/", (req, res) => {
+  res.json({ status: "ok", service: "Cadence API" });
+});
+
 app.use(errorHandler);
 
 export { app };
