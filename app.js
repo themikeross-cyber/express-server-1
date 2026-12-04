@@ -18,12 +18,20 @@ app.use(requestTimer);
 app.use(
   cors({
     origin(requestOrigin, callback) {
-      const allowedOrigin = process.env.CLIENT_URL || "http://localhost:8081";
-      if (!requestOrigin || requestOrigin === allowedOrigin) {
-        callback(null, allowedOrigin);
-      } else {
-        callback(null, false);
+      const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:8081")
+        .split(",")
+        .map((value) => value.trim().replace(/\/+$/, ""))
+        .filter(Boolean);
+      const origin = typeof requestOrigin === "string" ? requestOrigin.replace(/\/+$/, "") : "";
+      if (!origin) {
+        callback(null, allowedOrigins[0]);
+        return;
       }
+      if (allowedOrigins.includes(origin)) {
+        callback(null, origin);
+        return;
+      }
+      callback(null, false);
     },
   })
 );
