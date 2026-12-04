@@ -9,6 +9,7 @@ import { weatherRouter } from "./routes/weather.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { usersRouter } from "./routes/users.js";
 import { authRouter } from "./routes/auth.js";
+import { meRouter } from "./routes/me.js";
 import { taskImageRouter } from "./routes/taskImage.js";
 
 const app = express();
@@ -30,6 +31,7 @@ app.use(
 app.use(express.json());
 app.use("/uploads", express.static(path.resolve("uploads")));
 app.use("/api", helloRouter);
+app.use("/api", meRouter);
 app.use("/api", weatherRouter);
 app.use("/api", taskImageRouter);
 app.use("/tasks", tasksRouter);

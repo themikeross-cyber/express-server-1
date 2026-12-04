@@ -20,6 +20,18 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    address: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 200,
+    },
+    interests: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 200,
+    },
     role: {
       type: String,
       enum: ["user", "admin"],
