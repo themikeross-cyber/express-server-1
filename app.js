@@ -4,7 +4,6 @@ import express from "express";
 import morgan from "morgan";
 import { requestTimer } from "./middleware/logger.js";
 import { errorHandler } from "./middleware/errorHandler.js";
-import { helloRouter } from "./routes/hello.js";
 import { weatherRouter } from "./routes/weather.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { authRouter } from "./routes/auth.js";
@@ -37,7 +36,6 @@ app.use(
 );
 app.use(express.json());
 app.use("/uploads", express.static(path.resolve("uploads")));
-app.use("/api", helloRouter);
 app.use("/api", meRouter);
 app.use("/api", weatherRouter);
 app.use("/api", taskImageRouter);
