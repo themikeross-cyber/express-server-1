@@ -84,6 +84,23 @@ describe("auth", () => {
     expect(typeof response.body.token).toBe("string");
   });
 
+  test("POST /login for an unverified user returns 403 with needsVerification", async () => {
+    await request(app).post("/signup").send({
+      email: "unverified@example.com",
+      password: "password12",
+      name: "Unverified User",
+    });
+
+    const response = await request(app).post("/login").send({
+      email: "unverified@example.com",
+      password: "password12",
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body.needsVerification).toBe(true);
+    expect(response.body.token).toBeUndefined();
+  });
+
   test("POST /login with a wrong password returns 401 and no token", async () => {
     await request(app).post("/signup").send({
       email: "wrong@example.com",

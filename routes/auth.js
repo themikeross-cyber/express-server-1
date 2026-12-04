@@ -32,6 +32,33 @@ function frontendLink(path, token) {
   return `${base}${path}?token=${encodeURIComponent(token)}`;
 }
 
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const VERIFICATION_RESEND_MS = 5 * 60 * 1000;
+
+function newVerification() {
+  return {
+    verificationToken: crypto.randomBytes(32).toString("hex"),
+    verificationExpires: new Date(Date.now() + VERIFICATION_TTL_MS),
+  };
+}
+
+function verificationEmailSentRecently(user) {
+  if (!user.verificationExpires) {
+    return false;
+  }
+  const sentAt = new Date(user.verificationExpires).getTime() - VERIFICATION_TTL_MS;
+  return Date.now() - sentAt < VERIFICATION_RESEND_MS;
+}
+
+async function sendVerificationEmail(user) {
+  const link = frontendLink("/verify", user.verificationToken);
+  await sendAuthEmail({
+    to: user.email,
+    subject: "Verify your email",
+    html: `<p>Verify your account by opening this link:</p><p><a href="${link}">${link}</a></p>`,
+  });
+}
+
 async function sendAuthEmail({ to, subject, html }) {
   if (process.env.NODE_ENV === "test") {
     return;
@@ -45,7 +72,9 @@ async function sendAuthEmail({ to, subject, html }) {
     html,
   });
   if (error) {
-    throw new Error("Email provider rejected the message");
+    const failure = new Error("Email provider rejected the message");
+    failure.cause = error;
+    throw failure;
   }
 }
 
@@ -99,22 +128,17 @@ authRouter.post("/signup", authLimiter, async (req, res) => {
       return res.status(409).json({ error: "Email already registered." });
     }
 
-    const verificationToken = crypto.randomBytes(32).toString("hex");
+    const verification = newVerification();
     const user = await User.create({
       email,
       password,
       name,
-      verificationToken,
-      verificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      verificationToken: verification.verificationToken,
+      verificationExpires: verification.verificationExpires,
     });
 
     try {
-      const link = frontendLink("/verify", verificationToken);
-      await sendAuthEmail({
-        to: user.email,
-        subject: "Verify your email",
-        html: `<p>Verify your account by opening this link:</p><p><a href="${link}">${link}</a></p>`,
-      });
+      await sendVerificationEmail(user);
     } catch (err) {
       await User.deleteOne({ _id: user._id });
       console.error("Failed to send verification email");
@@ -147,8 +171,23 @@ authRouter.post("/login", authLimiter, async (req, res) => {
     if (!user || !passwordMatches) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
-    if (user.emailVerified === false) {
-      return res.status(403).json({ error: "Verify your email before logging in" });
+    if (user.emailVerified !== true) {
+      if (!verificationEmailSentRecently(user)) {
+        const verification = newVerification();
+        user.verificationToken = verification.verificationToken;
+        user.verificationExpires = verification.verificationExpires;
+        await user.save();
+        try {
+          await sendVerificationEmail(user);
+        } catch (err) {
+          console.error(err);
+          return res.status(403).json({ error: "Could not send verification email" });
+        }
+      }
+      return res.status(403).json({
+        error: "Please verify your email. We just sent you a new link.",
+        needsVerification: true,
+      });
     }
 
     const token = jwt.sign(
