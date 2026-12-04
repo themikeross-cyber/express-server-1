@@ -30,7 +30,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "",
-      maxlength: 200,
+      maxlength: 1000,
     },
     role: {
       type: String,
