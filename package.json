@@ -9,8 +9,9 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=live\\.test\\.js",
-    "test:live": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js tests/live.test.js --testTimeout=60000"
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --testPathIgnorePatterns=/node_modules/ --testPathIgnorePatterns=live\\.test\\.js --testPathIgnorePatterns=attacks\\.test\\.js",
+    "test:live": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js tests/live.test.js --testTimeout=60000",
+    "test:attacks": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js tests/attacks.test.js --testTimeout=60000"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
