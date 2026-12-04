@@ -64,7 +64,11 @@ tasksRouter.get("/", requireAuth, async (req, res) => {
   const limit = limitResult.value;
 
   const skip = (page - 1) * limit;
+  const allowedSorts = ["createdAt", "-createdAt", "title", "-title", "dueDate", "-dueDate", "done", "-done"];
   const sort = req.query.sort !== undefined ? req.query.sort : "-createdAt";
+  if (!allowedSorts.includes(sort)) {
+    return res.status(400).json({ error: `sort must be one of: ${allowedSorts.join(", ")}` });
+  }
 
   try {
     const [tasks, total] = await Promise.all([

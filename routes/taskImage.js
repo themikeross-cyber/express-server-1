@@ -1,4 +1,3 @@
-import path from "path";
 import { Router } from "express";
 import multer from "multer";
 import { requireAuth } from "../middleware/auth.js";
@@ -37,7 +36,12 @@ taskImageRouter.post("/tasks/:id/image", requireAuth, upload.single("image"), as
       return res.status(404).json({ error: "Not found" });
     }
 
-    const extension = path.extname(req.file.originalname || "");
+    const extensionByType = {
+      "image/png": ".png",
+      "image/jpeg": ".jpg",
+      "image/webp": ".webp",
+    };
+    const extension = extensionByType[req.file.mimetype];
     const filename = `${req.params.id}-${Date.now()}${extension}`;
     const imageUrl = await storeFile(req.file.buffer, filename);
 

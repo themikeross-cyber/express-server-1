@@ -163,6 +163,10 @@ authRouter.post("/login", authLimiter, async (req, res) => {
       typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : req.body.email;
     const password = typeof req.body.password === "string" ? req.body.password : "";
 
+    if (typeof req.body.email !== "string") {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
+
     const user = await User.findOne({ email });
     const passwordMatches = await bcrypt.compare(
       password,
