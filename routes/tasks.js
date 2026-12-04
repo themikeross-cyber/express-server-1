@@ -4,6 +4,12 @@ import { Task } from "../models/Task.js";
 
 const tasksRouter = Router();
 
+tasksRouter.use(requireAuth);
+
+function currentUserId(req) {
+  return req.user.id || req.user.sub;
+}
+
 function handleDbError(err, res) {
   if (err.name === "ValidationError") {
     return res.status(400).json({ error: err.message });
@@ -30,7 +36,9 @@ function readPositiveInt(value, name, { fallback, max }) {
 }
 
 tasksRouter.get("/", requireAuth, async (req, res) => {
-  const filter = { userId: req.user.sub };
+  const userId = currentUserId(req);
+  console.log("GET /tasks userId", userId);
+  const filter = { userId };
   if (req.query.done !== undefined) {
     if (req.query.done !== "true" && req.query.done !== "false") {
       return res.status(400).json({ error: "done must be true or false" });
@@ -73,14 +81,19 @@ tasksRouter.get("/", requireAuth, async (req, res) => {
 });
 
 tasksRouter.get("/:id", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
+  console.log("GET /tasks/:id userId", userId);
   try {
-    const task = await Task.findById(req.params.id).populate("userId", "email name role");
+    const task = await Task.findOne({ _id: req.params.id, userId }).populate(
+      "userId",
+      "email name role"
+    );
     if (!task) {
+      const exists = await Task.exists({ _id: req.params.id });
+      if (exists) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
       return res.status(404).json({ error: "Not found" });
-    }
-    const ownerId = task.userId && task.userId._id ? task.userId._id : task.userId;
-    if (String(ownerId) !== String(req.user.sub)) {
-      return res.status(403).json({ error: "Forbidden" });
     }
     return res.status(200).json(task);
   } catch (err) {
@@ -114,10 +127,13 @@ tasksRouter.post("/", requireAuth, async (req, res) => {
     dueDate = parsed;
   }
 
+  const userId = currentUserId(req);
+  console.log("POST /tasks userId", userId);
+
   try {
     const task = await Task.create({
       title: trimmedTitle,
-      userId: req.user.sub,
+      userId,
       ...(dueDate ? { dueDate } : {}),
     });
     res.status(201).json(task);
@@ -127,13 +143,15 @@ tasksRouter.post("/", requireAuth, async (req, res) => {
 });
 
 tasksRouter.put("/:id", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
   try {
-    const existing = await Task.findById(req.params.id);
+    const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
+      const exists = await Task.exists({ _id: req.params.id });
+      if (exists) {
+        return res.status(403).json({ error: "Not allowed" });
+      }
       return res.status(404).json({ error: "Not found" });
-    }
-    if (String(existing.userId) !== String(req.user.sub)) {
-      return res.status(403).json({ error: "Not allowed" });
     }
 
     const update = {};
@@ -161,7 +179,7 @@ tasksRouter.put("/:id", requireAuth, async (req, res) => {
       update.done = req.body.done;
     }
 
-    const task = await Task.findByIdAndUpdate(req.params.id, update, {
+    const task = await Task.findOneAndUpdate({ _id: req.params.id, userId }, update, {
       new: true,
       runValidators: true,
     });
@@ -172,16 +190,18 @@ tasksRouter.put("/:id", requireAuth, async (req, res) => {
 });
 
 tasksRouter.delete("/:id", requireAuth, async (req, res) => {
+  const userId = currentUserId(req);
   try {
-    const existing = await Task.findById(req.params.id);
+    const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
+      const exists = await Task.exists({ _id: req.params.id });
+      if (exists) {
+        return res.status(403).json({ error: "Not allowed" });
+      }
       return res.status(404).json({ error: "Not found" });
     }
-    if (String(existing.userId) !== String(req.user.sub)) {
-      return res.status(403).json({ error: "Not allowed" });
-    }
 
-    await Task.findByIdAndDelete(req.params.id);
+    await Task.findOneAndDelete({ _id: req.params.id, userId });
     return res.status(200).json({ message: "Task deleted" });
   } catch (err) {
     handleDbError(err, res);

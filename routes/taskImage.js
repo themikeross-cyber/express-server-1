@@ -31,20 +31,22 @@ taskImageRouter.post("/tasks/:id/image", requireAuth, upload.single("image"), as
   }
 
   try {
-    const existing = await Task.findById(req.params.id);
+    const userId = req.user.id || req.user.sub;
+    const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
+      const exists = await Task.exists({ _id: req.params.id });
+      if (exists) {
+        return res.status(403).json({ error: "Not allowed" });
+      }
       return res.status(404).json({ error: "Not found" });
-    }
-    if (String(existing.userId) !== String(req.user.sub)) {
-      return res.status(403).json({ error: "Not allowed" });
     }
 
     const extension = path.extname(req.file.originalname || "");
     const filename = `${req.params.id}-${Date.now()}${extension}`;
     const imageUrl = await storeFile(req.file.buffer, filename);
 
-    const task = await Task.findByIdAndUpdate(
-      req.params.id,
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, userId },
       { imageUrl },
       { new: true, runValidators: true }
     );
