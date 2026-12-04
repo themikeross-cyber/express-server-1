@@ -123,7 +123,7 @@ describe("auth", () => {
     expect(response.status).toBe(401);
   });
 
-  test("a logged-in user deleting another user's task returns 403", async () => {
+  test("a logged-in user deleting another user's task returns 404", async () => {
     await request(app).post("/signup").send({
       email: "a@example.com",
       password: "password12",
@@ -156,6 +156,6 @@ describe("auth", () => {
       .set("Authorization", `Bearer ${loginB.body.token}`);
 
     expect(created.status).toBe(201);
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
   });
 });

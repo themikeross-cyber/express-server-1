@@ -34,10 +34,6 @@ taskImageRouter.post("/tasks/:id/image", requireAuth, upload.single("image"), as
     const userId = req.user.id || req.user.sub;
     const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
-      const exists = await Task.exists({ _id: req.params.id });
-      if (exists) {
-        return res.status(403).json({ error: "Not allowed" });
-      }
       return res.status(404).json({ error: "Not found" });
     }
 

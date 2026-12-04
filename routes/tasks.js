@@ -12,7 +12,8 @@ function currentUserId(req) {
 
 function handleDbError(err, res) {
   if (err.name === "ValidationError") {
-    return res.status(400).json({ error: err.message });
+    console.error(err);
+    return res.status(400).json({ error: "Invalid data" });
   }
   if (err.name === "CastError") {
     return res.status(400).json({ error: "Invalid ID format" });
@@ -89,10 +90,6 @@ tasksRouter.get("/:id", requireAuth, async (req, res) => {
       "email name role"
     );
     if (!task) {
-      const exists = await Task.exists({ _id: req.params.id });
-      if (exists) {
-        return res.status(403).json({ error: "Forbidden" });
-      }
       return res.status(404).json({ error: "Not found" });
     }
     return res.status(200).json(task);
@@ -147,10 +144,6 @@ tasksRouter.put("/:id", requireAuth, async (req, res) => {
   try {
     const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
-      const exists = await Task.exists({ _id: req.params.id });
-      if (exists) {
-        return res.status(403).json({ error: "Not allowed" });
-      }
       return res.status(404).json({ error: "Not found" });
     }
 
@@ -194,10 +187,6 @@ tasksRouter.delete("/:id", requireAuth, async (req, res) => {
   try {
     const existing = await Task.findOne({ _id: req.params.id, userId });
     if (!existing) {
-      const exists = await Task.exists({ _id: req.params.id });
-      if (exists) {
-        return res.status(403).json({ error: "Not allowed" });
-      }
       return res.status(404).json({ error: "Not found" });
     }
 
