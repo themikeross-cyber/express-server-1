@@ -12,7 +12,8 @@ import { taskImageRouter } from "./routes/taskImage.js";
 
 const app = express();
 
-app.use(morgan("dev"));
+morgan.token("path", (req) => req.path);
+app.use(morgan(":method :path :status :response-time ms"));
 app.use(requestTimer);
 app.use(
   cors({

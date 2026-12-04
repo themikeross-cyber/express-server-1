@@ -38,7 +38,6 @@ function readPositiveInt(value, name, { fallback, max }) {
 
 tasksRouter.get("/", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  console.log("GET /tasks userId", userId);
   const filter = { userId };
   if (req.query.done !== undefined) {
     if (req.query.done !== "true" && req.query.done !== "false") {
@@ -87,7 +86,6 @@ tasksRouter.get("/", requireAuth, async (req, res) => {
 
 tasksRouter.get("/:id", requireAuth, async (req, res) => {
   const userId = currentUserId(req);
-  console.log("GET /tasks/:id userId", userId);
   try {
     const task = await Task.findOne({ _id: req.params.id, userId }).populate(
       "userId",
@@ -129,7 +127,6 @@ tasksRouter.post("/", requireAuth, async (req, res) => {
   }
 
   const userId = currentUserId(req);
-  console.log("POST /tasks userId", userId);
 
   try {
     const task = await Task.create({
