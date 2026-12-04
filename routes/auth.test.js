@@ -73,6 +73,7 @@ describe("auth", () => {
       name: "Login User",
     };
     await request(app).post("/signup").send(credentials);
+    await User.updateOne({ email: credentials.email }, { emailVerified: true });
 
     const response = await request(app).post("/login").send({
       email: credentials.email,
@@ -116,6 +117,8 @@ describe("auth", () => {
       password: "password12",
       name: "User B",
     });
+    await User.updateOne({ email: "a@example.com" }, { emailVerified: true });
+    await User.updateOne({ email: "b@example.com" }, { emailVerified: true });
 
     const loginA = await request(app).post("/login").send({
       email: "a@example.com",

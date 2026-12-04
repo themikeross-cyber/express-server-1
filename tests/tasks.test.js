@@ -59,6 +59,7 @@ describe("tasks", () => {
       password: "password12",
       name: "Tasks User",
     });
+    await User.updateOne({ email: "tasks@example.com" }, { emailVerified: true });
     const login = await request(app).post("/login").send({
       email: "tasks@example.com",
       password: "password12",

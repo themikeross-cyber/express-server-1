@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
+import { Resend } from "resend";
 import { User } from "../models/User.js";
 
 const authRouter = Router();
@@ -24,6 +25,48 @@ const authLimiter = rateLimit({
 
 function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function frontendLink(path, token) {
+  const base = (process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  return `${base}${path}?token=${encodeURIComponent(token)}`;
+}
+
+async function sendAuthEmail({ to, subject, html }) {
+  if (process.env.NODE_ENV === "test") {
+    return;
+  }
+
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { error } = await resend.emails.send({
+    from: process.env.FROM_EMAIL,
+    to,
+    subject,
+    html,
+  });
+  if (error) {
+    throw new Error("Email provider rejected the message");
+  }
+}
+
+async function verifyEmailToken(token) {
+  if (!token) {
+    return { status: 400, body: { error: "Verification token is required" } };
+  }
+
+  const user = await User.findOne({
+    verificationToken: token,
+    verificationExpires: { $gt: new Date() },
+  });
+  if (!user) {
+    return { status: 400, body: { error: "Invalid or expired verification token" } };
+  }
+
+  user.emailVerified = true;
+  user.verificationToken = null;
+  user.verificationExpires = null;
+  await user.save();
+  return { status: 200, body: { message: "Email verified" } };
 }
 
 authRouter.post("/signup", authLimiter, async (req, res) => {
@@ -65,7 +108,18 @@ authRouter.post("/signup", authLimiter, async (req, res) => {
       verificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
-    console.log(`Verification email for ${user.email}: ${verificationToken}`);
+    try {
+      const link = frontendLink("/verify", verificationToken);
+      await sendAuthEmail({
+        to: user.email,
+        subject: "Verify your email",
+        html: `<p>Verify your account by opening this link:</p><p><a href="${link}">${link}</a></p>`,
+      });
+    } catch (err) {
+      await User.deleteOne({ _id: user._id });
+      console.error("Failed to send verification email");
+      return res.status(500).json({ error: "Could not send verification email" });
+    }
 
     return res.status(201).json({
       message: "Account created. Check your email to verify your account.",
@@ -93,6 +147,9 @@ authRouter.post("/login", authLimiter, async (req, res) => {
     if (!user || !passwordMatches) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
+    if (user.emailVerified === false) {
+      return res.status(403).json({ error: "Verify your email before logging in" });
+    }
 
     const token = jwt.sign(
       { sub: user._id, email: user.email, role: user.role },
@@ -115,27 +172,22 @@ authRouter.post("/login", authLimiter, async (req, res) => {
   }
 });
 
+authRouter.get("/verify", authLimiter, async (req, res) => {
+  try {
+    const token = typeof req.query.token === "string" ? req.query.token.trim() : "";
+    const result = await verifyEmailToken(token);
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Something went wrong" });
+  }
+});
+
 authRouter.post("/verify-email", authLimiter, async (req, res) => {
   try {
     const token = typeof req.body.token === "string" ? req.body.token.trim() : "";
-    if (!token) {
-      return res.status(400).json({ error: "Verification token is required" });
-    }
-
-    const user = await User.findOne({
-      verificationToken: token,
-      verificationExpires: { $gt: new Date() },
-    });
-    if (!user) {
-      return res.status(400).json({ error: "Invalid or expired verification token" });
-    }
-
-    user.emailVerified = true;
-    user.verificationToken = null;
-    user.verificationExpires = null;
-    await user.save();
-
-    return res.status(200).json({ message: "Email verified" });
+    const result = await verifyEmailToken(token);
+    return res.status(result.status).json(result.body);
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Something went wrong" });
@@ -160,7 +212,16 @@ authRouter.post("/forgot-password", authLimiter, async (req, res) => {
       user.resetToken = resetToken;
       user.resetExpires = new Date(Date.now() + 60 * 60 * 1000);
       await user.save();
-      console.log(`Password reset email for ${user.email}: ${resetToken}`);
+      try {
+        const link = frontendLink("/reset-password", resetToken);
+        await sendAuthEmail({
+          to: user.email,
+          subject: "Reset your password",
+          html: `<p>Reset your password by opening this link:</p><p><a href="${link}">${link}</a></p>`,
+        });
+      } catch (err) {
+        console.error("Failed to send password reset email");
+      }
     }
 
     return res.status(200).json(generic);

@@ -13,3 +13,9 @@ services:
         sync: false
       - key: CLIENT_URL
         sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
