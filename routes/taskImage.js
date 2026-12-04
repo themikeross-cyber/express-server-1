@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { Router } from "express";
 import multer from "multer";
 import { requireAuth } from "../middleware/auth.js";
@@ -42,7 +43,7 @@ taskImageRouter.post("/tasks/:id/image", requireAuth, upload.single("image"), as
       "image/webp": ".webp",
     };
     const extension = extensionByType[req.file.mimetype];
-    const filename = `${req.params.id}-${Date.now()}${extension}`;
+    const filename = `${crypto.randomUUID()}${extension}`;
     const imageUrl = await storeFile(req.file.buffer, filename);
 
     const task = await Task.findOneAndUpdate(
