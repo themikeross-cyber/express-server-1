@@ -51,6 +51,7 @@ All 5 passed. `tests/live.test.js` passed 5/5 against the same deployed API. `np
 - Request logs printed user ids and full URLs, including `/verify?token=`. Those lines were removed. Morgan logs the method, path, status, and response time, and the path omits the query string. The process still prints one startup line with the listen port.
 - Upload filenames were the task id plus a timestamp, so a URL could be guessed. The stored name is now `crypto.randomUUID()` plus an extension chosen from the file type (`.png`, `.jpg`, or `.webp`).
 - The frontend `npm audit` reported 1 critical finding in `cross-spawn`, which is build tooling. `npm audit fix` moved `cross-spawn` to 7.1.2. That audit now reports 0 critical.
+- Email verification and password-reset tokens were stored in plain text in MongoDB, so a database leak would expose any unused reset link. They are now stored as SHA-256 hashes. The raw token only exists in the emailed link. Links sent before the change stop working and must be requested again.
 
 ## 4. Remaining risks
 
