@@ -38,8 +38,6 @@ export function emailTemplate({ heading, message, buttonLabel, link }) {
                   </td>
                 </tr>
               </table>
-              <p style="margin:0 0 8px 0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:18px;color:#7A7268;">If the button doesn't work, paste this link into your browser:</p>
-              <p style="margin:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:18px;color:#7A7268;word-break:break-all;"><a href="${safeLink}" style="color:#7A7268;text-decoration:underline;">${safeLink}</a></p>
             </td>
           </tr>
           <tr>
