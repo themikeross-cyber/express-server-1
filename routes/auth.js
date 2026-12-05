@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import { Resend } from "resend";
 import { User } from "../models/User.js";
+import { emailTemplate } from "../utils/emailTemplate.js";
 
 const authRouter = Router();
 
@@ -52,14 +53,21 @@ function verificationEmailSentRecently(user) {
 
 async function sendVerificationEmail(user) {
   const link = frontendLink("/verify", user.verificationToken);
+  const { html, text } = emailTemplate({
+    heading: "Verify your email",
+    message: "Confirm this address so you can sign in to Cadence.",
+    buttonLabel: "Verify email",
+    link,
+  });
   await sendAuthEmail({
     to: user.email,
     subject: "Verify your email",
-    html: `<p>Verify your account by opening this link:</p><p><a href="${link}">${link}</a></p>`,
+    html,
+    text,
   });
 }
 
-async function sendAuthEmail({ to, subject, html }) {
+async function sendAuthEmail({ to, subject, html, text }) {
   if (process.env.NODE_ENV === "test") {
     return;
   }
@@ -70,6 +78,7 @@ async function sendAuthEmail({ to, subject, html }) {
     to,
     subject,
     html,
+    text,
   });
   if (error) {
     const failure = new Error("Email provider rejected the message");
@@ -258,15 +267,25 @@ authRouter.post("/forgot-password", authLimiter, async (req, res) => {
     const user = await User.findOne({ email });
     if (user) {
       const resetToken = crypto.randomBytes(32).toString("hex");
+      const resetTtlMs = 60 * 60 * 1000;
       user.resetToken = resetToken;
-      user.resetExpires = new Date(Date.now() + 60 * 60 * 1000);
+      user.resetExpires = new Date(Date.now() + resetTtlMs);
       await user.save();
       try {
         const link = frontendLink("/reset-password", resetToken);
+        const resetHours = resetTtlMs / (60 * 60 * 1000);
+        const resetLifetime = resetHours === 1 ? "1 hour" : `${resetHours} hours`;
+        const { html, text } = emailTemplate({
+          heading: "Reset your password",
+          message: `Choose a new password. This link lasts ${resetLifetime}.`,
+          buttonLabel: "Reset password",
+          link,
+        });
         await sendAuthEmail({
           to: user.email,
           subject: "Reset your password",
-          html: `<p>Reset your password by opening this link:</p><p><a href="${link}">${link}</a></p>`,
+          html,
+          text,
         });
       } catch (err) {
         console.error("Failed to send password reset email");
