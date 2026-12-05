@@ -36,11 +36,8 @@ function frontendLink(path, token) {
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const VERIFICATION_RESEND_MS = 5 * 60 * 1000;
 
-function newVerification() {
-  return {
-    verificationToken: crypto.randomBytes(32).toString("hex"),
-    verificationExpires: new Date(Date.now() + VERIFICATION_TTL_MS),
-  };
+function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 function verificationEmailSentRecently(user) {
@@ -52,7 +49,12 @@ function verificationEmailSentRecently(user) {
 }
 
 async function sendVerificationEmail(user) {
-  const link = frontendLink("/verify", user.verificationToken);
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  user.verificationToken = hashToken(rawToken);
+  user.verificationExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
+  await user.save();
+
+  const link = frontendLink("/verify", rawToken);
   const { html, text } = emailTemplate({
     heading: "Verify your email",
     message: "Confirm this address so you can sign in to Cadence.",
@@ -93,7 +95,7 @@ async function verifyEmailToken(token) {
   }
 
   const user = await User.findOne({
-    verificationToken: token,
+    verificationToken: hashToken(token),
     verificationExpires: { $gt: new Date() },
   });
   if (!user) {
@@ -137,13 +139,10 @@ authRouter.post("/signup", authLimiter, async (req, res) => {
       return res.status(409).json({ error: "Email already registered." });
     }
 
-    const verification = newVerification();
     const user = await User.create({
       email,
       password,
       name,
-      verificationToken: verification.verificationToken,
-      verificationExpires: verification.verificationExpires,
     });
 
     try {
@@ -189,10 +188,6 @@ authRouter.post("/login", authLimiter, async (req, res) => {
     }
     if (user.emailVerified !== true) {
       if (!verificationEmailSentRecently(user)) {
-        const verification = newVerification();
-        user.verificationToken = verification.verificationToken;
-        user.verificationExpires = verification.verificationExpires;
-        await user.save();
         try {
           await sendVerificationEmail(user);
         } catch (err) {
@@ -266,13 +261,13 @@ authRouter.post("/forgot-password", authLimiter, async (req, res) => {
 
     const user = await User.findOne({ email });
     if (user) {
-      const resetToken = crypto.randomBytes(32).toString("hex");
+      const rawToken = crypto.randomBytes(32).toString("hex");
       const resetTtlMs = 60 * 60 * 1000;
-      user.resetToken = resetToken;
+      user.resetToken = hashToken(rawToken);
       user.resetExpires = new Date(Date.now() + resetTtlMs);
       await user.save();
       try {
-        const link = frontendLink("/reset-password", resetToken);
+        const link = frontendLink("/reset-password", rawToken);
         const resetHours = resetTtlMs / (60 * 60 * 1000);
         const resetLifetime = resetHours === 1 ? "1 hour" : `${resetHours} hours`;
         const { html, text } = emailTemplate({
@@ -312,7 +307,7 @@ authRouter.post("/reset-password", authLimiter, async (req, res) => {
     }
 
     const user = await User.findOne({
-      resetToken: token,
+      resetToken: hashToken(token),
       resetExpires: { $gt: new Date() },
     });
     if (!user) {
