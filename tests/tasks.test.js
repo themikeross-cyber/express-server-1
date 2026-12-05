@@ -145,6 +145,39 @@ describe("tasks", () => {
     expect(invalid.body.error).toBe("dueDate must be a valid date");
   });
 
+  test("DELETE /tasks/:id deletes the owner's task and a follow-up GET returns 404", async () => {
+    const created = await request(app)
+      .post("/tasks")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ title: "Delete me" });
+
+    const deleted = await request(app)
+      .delete(`/tasks/${created.body._id}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.message).toBe("Task deleted");
+
+    const followUp = await request(app)
+      .get(`/tasks/${created.body._id}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(followUp.status).toBe(404);
+    expect(followUp.body.error).toBe("Not found");
+  });
+
+  test("PUT /tasks/:id with an invalid body on a missing id returns 400", async () => {
+    const missingId = new mongoose.Types.ObjectId().toString();
+
+    const response = await request(app)
+      .put(`/tasks/${missingId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ title: "" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe("Title cannot be empty");
+  });
+
   test("POST /tasks with a missing title returns 400", async () => {
     const response = await request(app)
       .post("/tasks")

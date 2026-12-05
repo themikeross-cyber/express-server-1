@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import request from "supertest";
@@ -99,6 +100,50 @@ describe("auth", () => {
     expect(response.status).toBe(403);
     expect(response.body.needsVerification).toBe(true);
     expect(response.body.token).toBeUndefined();
+  });
+
+  test("POST /login with a malformed email returns 400", async () => {
+    const findOne = jest.spyOn(User, "findOne");
+
+    try {
+      const response = await request(app).post("/login").send({
+        email: "not-an-email",
+        password: "password12",
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe("Email must be a valid email address");
+      expect(response.body.token).toBeUndefined();
+      expect(findOne).not.toHaveBeenCalled();
+    } finally {
+      findOne.mockRestore();
+    }
+  });
+
+  test("POST /login with an empty password returns 400", async () => {
+    await request(app).post("/signup").send({
+      email: "empty-password@example.com",
+      password: "password12",
+      name: "Empty Password",
+    });
+
+    const response = await request(app).post("/login").send({
+      email: "empty-password@example.com",
+      password: "",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe("Email and password are required");
+    expect(response.body.token).toBeUndefined();
+  });
+
+  test("POST /forgot-password with a malformed email returns 400", async () => {
+    const response = await request(app).post("/forgot-password").send({
+      email: "not-an-email",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe("Email must be a valid email address");
   });
 
   test("POST /login with a wrong password returns 401 and no token", async () => {
